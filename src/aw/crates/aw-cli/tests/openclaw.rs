@@ -363,7 +363,9 @@ fn plugin_node_contract_tests_pass() {
         .arg(Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/openclaw.mjs"))
         .arg(source("startup.mjs"))
         .arg(source("reload.mjs"));
-    let output = fixture.run(command);
+    // One Node process runs the plugin, startup and reload suites together.
+    let output = support::Process::spawn(&fixture, command)
+        .finish_with_timeout(std::time::Duration::from_secs(45));
     assert!(
         output.status.success(),
         "{}\n{}",
