@@ -30,7 +30,11 @@ if request["method"] == "describe":
         "name":"check", "events":["tool.before"], "effects":["observe", "block"]
     }]
 elif request["method"] == "invoke":
-    denied = request["event"]["tool"]["input"]["command"] == "deny"
+    command = request["event"]["tool"]["input"]["command"]
+    if log := request["config"].get("log"):
+        with open(log, "a") as output:
+            print(command, file=output)
+    denied = command == "deny"
     response["input_digest"] = request["input_digest"]
     response["effects"] = [{"type":"block","reason_code":"policy_denied"}] if denied else []
 print(json.dumps(response))
@@ -674,12 +678,7 @@ def scenario(root: Path, runtime: str, custom: bool) -> None:
             assert not (root / "native-deny").exists()
         elif runtime == "python":
             profiles = sdk["profiles"]
-            for invalid in [
-                "fixture.js",
-                "fixture.python",
-                "/tmp/custom.json",
-                "missing",
-            ]:
+            for invalid in ["fixture.js", "fixture.python", "/tmp/custom.json", "missing"]:
                 profiles.append(invalid)
                 config_path.write_text(json.dumps(document))
                 call(root, env, "config", "descriptor", *selector, ok=False)
