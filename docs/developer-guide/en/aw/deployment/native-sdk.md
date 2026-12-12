@@ -816,6 +816,38 @@ The SDK computes SHA-256 locally. Only [model metadata](../providers/protocol.md
 goes to AW. A generic function Profile cannot infer this boundary from a
 request object. Built-in Agent adapters require separate verification.
 
+### OpenCode V2 server plugin example
+
+The [server plugin](../../../../../src/aw/sdk/examples/opencode.mjs) uses the
+SDK target above with OpenCode 2.5.1 on Linux arm64 with glibc. It wraps
+`read`, `write` and `shell` through OpenCode's tool editor. Each call opens
+one AW task with its native session and call IDs. A `tool.before` block
+stops execution. On success, `tool.after` observes the returned `content`
+field. OpenCode retains its permissions and receives the original result.
+
+Use an `app` target with only tool checks enabled. Configure `observe`
+and optionally `block` before execution and only `observe` after it. Set
+`AW_SOCKET` to the running Service's absolute `io.sock` path. Set `ANOLISA`
+to the absolute checkout path and `AW_SDK_TGZ` to the matching core SDK
+tarball. Run in a trusted project containing a README, with an existing
+OpenCode model setup and no other plugin wrapping those tools.
+
+```bash
+mkdir -p .opencode/plugins
+npm install --prefix .opencode --offline --ignore-scripts --no-audit --no-fund "$AW_SDK_TGZ"
+cp "$ANOLISA/src/aw/sdk/examples/opencode.mjs" .opencode/plugins/aw.js
+opencode run --standalone "Read README.md and summarize the first paragraph."
+```
+
+Verify a successful read in your Provider log. Expect one before and one
+after event for each completed call, with matching IDs. A denied write
+must leave the destination unchanged. A missing Service prevents the
+loaded wrapper from calling the tool. OpenCode may skip a plugin that
+fails to load, so verify the events before relying on it. Other tools,
+Code Mode, background servers and result rewriting are outside this
+example. Stop the standalone process and remove `.opencode/plugins/aw.js`
+to disable the integration.
+
 ## Install and connect
 
 Install the core candidate tarball (and only the optional framework adapter
